@@ -4,213 +4,329 @@
 
 CSV Data Analyst Assistant
 
-Student: Erzhan Aknur
+Student: Erzhan Aknur  
 Course: CSS 4007 — Artificial Intelligence
 
+Project refinement after Week 13:
+The application will focus on helping beginners understand
+descriptive statistics through analysis of their CSV files.
 
 ## Problem Description
 
+Students can obtain statistical results from software,
+but they may find it difficult to understand how a result
+was calculated and what it means.
 
-CSV files are often used to store data. However, beginners may find it difficult to understand a dataset, calculate statistics, and create charts.
+Missing values can also change the number of observations
+used in a calculation. Beginners may overlook this issue.
 
-This application will allow users to upload a CSV file and ask questions in natural language. An LLM will select suitable tools, and Python functions will perform the calculations. The LLM will explain the results in simple language.
+This application will let students ask questions about
+a CSV file in natural language.
 
-The application will help users perform basic data analysis without writing code.
+An LLM will select suitable tools. Python functions will
+inspect the data, calculate statistics, and create charts.
+The model will explain the actual results in simple language.
 
+The educational workflow will show the result, explain
+the calculation, describe the observations used, and state
+relevant limitations. It will also offer a short question
+to help the student check their understanding.
 
 ## Target Users
 
-- Statistics and data science students.
-- Beginner data analysts.
-- People who need simple analysis of CSV files.
-
+- Students learning introductory statistics.
+- Statistics and data science students practising data analysis.
+- Beginner analysts who need explanations of basic results.
 
 ## Selected Difficulty
 
 C — Intermediate.
 
-The application will use a real LLM to select and call tools. It will validate tool arguments, execute Python functions, and return their results to the LLM.
+The application will use a real LLM to select and call
+registered tools.
 
-Answers about the dataset will be based on actual tool results.
+It will validate tool arguments, execute Python functions,
+return their results to the model, and generate explanations
+based on those results.
 
+It will support questions that do not need tools,
+record tool execution logs, and include at least eight
+application test cases.
 
 ## Expected Functionality
 
-- Upload one CSV file per session.
-- Inspect column names, data types, row count, and missing values.
-- Calculate mean, median, minimum, maximum, sum, and count.
+- Load one CSV file for analysis.
+- Display column names, data types, row count, and missing values.
+- Calculate count, mean, median, minimum, maximum, and sum.
+- Report total rows, valid observations, and excluded missing values.
+- Explain how the requested statistic is calculated.
+- Explain what the result means within the available data.
+- State limitations supported by the data, such as missing values.
+- Offer a short question for checking understanding.
 - Create bar charts, line charts, and histograms.
-- Explain analysis results in simple language.
-- Answer general questions that do not require tools.
-- Handle invalid files, unavailable data, incorrect arguments, and tool or API failures.
-- Record tool execution logs.
+- Answer general statistical questions without tools.
+- Handle invalid inputs, unavailable information, and tool or API failures.
+- Record tool calls and results.
 
-The initial version will support UTF-8 CSV files with a header row, up to 5 MB and 50,000 rows.
+The initial version supports UTF-8 CSV files with a header row,
+up to 5 MB and 50,000 rows.
+
+The current terminal prototype loads a local file.
+A Streamlit interface with file upload is planned.
 
 ## Proposed Functions
 
-### 1. load_dataset(file_bytes: bytes, filename: str) -> dict
+### 1. load_dataset(file_path) -> pandas.DataFrame
 
-- Purpose: validate and load an uploaded CSV file.
-- Inputs: file bytes and filename.
-- Outputs: dataset ID, row count, and column names, or a structured error.
-- Dependencies: pandas, Python io, and Streamlit session storage.
+- Purpose: validate and load a local CSV file.
+- Inputs: a file path.
+- Outputs: a pandas DataFrame or an exception describing the problem.
+- Dependencies: pathlib and pandas.
 
-This function will run when the user uploads a file. It will not be an LLM-callable tool.
+The current implementation checks the file extension,
+file size, row limit, and whether the table contains data.
 
-### 2. inspect_dataset(dataset_id: str) -> dict
+The planned interface will also support uploaded CSV files.
 
-- Purpose: inspect the structure and quality of the dataset.
-- Inputs: the active dataset ID.
-- Outputs: column names, data types, row count, missing-value counts, and a small preview.
-- Dependencies: pandas and session storage.
+### 2. inspect_dataset(dataframe) -> dict
 
-### 3. calculate_statistics(dataset_id: str, column: str, metrics: list[str]) -> dict
+- Purpose: describe the structure and quality of the active dataset.
+- Inputs: a pandas DataFrame.
+- Outputs: row count, column count, column names, data types,
+  and missing-value counts.
+- Dependencies: pandas.
+
+### 3. calculate_statistics(dataframe, column: str) -> dict
 
 - Purpose: calculate descriptive statistics for a numeric column.
-- Inputs: dataset ID, column name, and requested metrics.
-- Outputs: calculated values, valid observation count, and missing-value count.
-- Dependencies: pandas and session storage.
+- Inputs: the active DataFrame and an exact column name.
+- Outputs: column name, total rows, valid count, missing count,
+  mean, median, minimum, maximum, and sum.
+- Dependencies: pandas.
 
-Allowed metrics will be mean, median, min, max, sum, and count. Missing values will be excluded and reported. Invalid columns, nonnumeric columns, and columns with no valid numeric values will return clear errors.
+Missing values are excluded from calculations and reported.
+Unknown columns, nonnumeric columns, and numeric columns
+without valid observations produce clear errors.
 
-### 4. create_chart(dataset_id: str, chart_type: str, x: str, y: str | None = None, aggregation: str | None = None) -> dict
+The returned sum and valid count support an explanation
+of the mean calculation.
 
-- Purpose: create a chart from selected dataset columns.
-- Inputs: dataset ID, chart type, column names, and optional aggregation.
-- Outputs: chart artifact ID, title, and a description of the plotted data.
-- Dependencies: pandas, matplotlib, session storage, and a controlled output directory.
+### 4. create_chart(dataframe, chart_type: str, x: str,
+   y: str | None = None, aggregation: str | None = None) -> dict
 
-Allowed chart types will be bar, line, and histogram. The function will validate column types. If repeated x values require aggregation, the agent will ask the user to choose a suitable operation.
+- Purpose: create a chart from validated dataset columns.
+- Inputs: the active DataFrame, chart type, column names,
+  and an optional aggregation.
+- Outputs: a chart artifact reference, title,
+  and a description of the plotted data.
+- Dependencies: pandas, matplotlib, and an output directory.
+- Status: planned.
 
-### 5. answer_question(question: str, dataset_id: str | None = None) -> dict
+Allowed chart types will be bar, line, and histogram.
+The function will validate that column types are suitable.
 
-- Purpose: manage user requests and the LLM tool-calling process.
-- Inputs: user question and an optional active dataset ID.
-- Outputs: final answer, optional chart references, and execution status.
-- Dependencies: LLM API adapter, tool dispatcher, validation, and logging.
+If repeated x values require aggregation, the agent will
+ask the user to select a suitable operation.
 
-General questions, such as “What is a median?”, can be answered without a dataset or tool call. Questions about an uploaded file must use relevant tool results.
+### 5. execute_tool(name: str, arguments_json: str,
+   dataframe) -> dict
+
+- Purpose: validate and execute a model-selected tool.
+- Inputs: tool name, JSON arguments, and the active DataFrame.
+- Outputs: a structured success result or error.
+- Dependencies: json, registered CSV functions,
+  datetime, pathlib, and log storage.
+
+The dispatcher accepts registered tool names and checks
+required arguments, their types, and unexpected fields.
+
+It records the tool name, parsed arguments,
+timestamp, and result or error.
+
+### 6. ask_agent(client, model: str, dataframe,
+   question: str) -> str
+
+- Purpose: manage the LLM-tool conversation.
+- Inputs: an API client, model name, active DataFrame,
+  and user question.
+- Outputs: a final answer based on tool results
+  or an explanation of unavailable information.
+- Dependencies: OpenAI Python SDK, tool schemas,
+  dispatcher, and json.
+
+The current implementation permits up to six model calls
+per request and can answer general questions without tools.
+
+The educational response will include relevant calculations,
+data usage, interpretation, limitations, and a short
+understanding question when appropriate.
 
 ## Proposed Agent Tools
 
-The following functions will be registered as LLM-callable tools using JSON schemas:
 ### inspect_dataset
 
-The agent needs this tool to obtain the actual column names, data types, and missing-value counts. It helps prevent invented descriptions of the dataset.
+The LLM can call this tool without arguments.
+The application supplies the active DataFrame.
+
+It provides the actual column names, types,
+and missing-value counts.
 
 ### calculate_statistics
 
-The agent needs this tool to obtain accurate numerical results. Python will perform the calculations, and the LLM will explain the results.
+The LLM supplies the column argument.
+The application supplies the active DataFrame.
+
+It calculates numerical results and reports how many
+observations were used and excluded.
 
 ### create_chart
 
-The agent needs this tool to create actual charts from the uploaded data.
+This planned tool will let the LLM request a chart
+using validated chart types and column names.
 
-The LLM will decide which tool to call based on the request. The application will not use fixed keyword rules or a fixed sequence of function calls as a replacement for model selection.
+The model will select tools according to the request.
+The application will return their actual results to the model.
 
-Before execution, the dispatcher will validate the tool name, dataset ID, column names, argument types, and allowed operations. Tool results or structured errors will be returned to the LLM.
-
-
+Uploaded values, column names, and tool results will
+be treated as data rather than instructions.
 
 ## Model Selection
+
 The application uses gpt-4.1-mini through the OpenAI API.
 
-During Week 11, I changed the initial plan from local Qwen
-through Ollama to an API-based model. The Ollama installer
+During Week 11, the initial plan changed from local Qwen
+through Ollama to an API-based model because the installer
 download failed and another attempt was very slow.
 
-The API connection was tested with two real requests.
-The model explained the median and correctly calculated
-the median of 10, 20, 30, 40 as 25.
+Real API requests and model-selected tool calls
+were demonstrated during development.
 
-The API key is loaded from a local .env file.
-The .env file is excluded from Git.
-
+The API key is loaded from a local .env file,
+which is excluded from Git.
 
 ## Architecture
 
-The planned technologies are:
+The technologies are:
 
 - Python for application logic.
-- Streamlit for the interface.
-- pandas for CSV processing and calculations.
-- matplotlib for charts.
-- OpenAI Python SDK for connecting to gpt-4.1-mini through the API.
-- pytest for application tests.
+- pandas for CSV processing and statistics.
+- OpenAI Python SDK for model requests.
+- JSON schemas for tool definitions.
+- JSONL files for tool execution logs.
+- pytest for automated tests.
+- matplotlib for planned charts.
+- Streamlit for the planned interface.
 
 ```mermaid
 flowchart TD
-    U["User interface"] --> M["LLM"]
+    U["User question"] --> M["LLM"]
     M --> D["Validated tool dispatcher"]
     D --> T["CSV analysis tools"]
+    T --> L["Tool execution log"]
     T --> M
-    M --> A["Answer and charts"]
+    M --> A["Explanation and understanding question"]
 ```
 
 Workflow:
 
-1. The user uploads a CSV file.
-2. The application validates and loads the file.
-3. The user asks a question.
-4. The LLM decides whether a tool is needed.
-5. If needed, the dispatcher validates and executes the selected tool.
-6. The tool result is returned to the LLM.
-7. The LLM produces an answer based on the result.
-8. The interface displays the answer and any chart.
+1. Load and validate a CSV file.
+2. Accept a user question.
+3. Let the LLM decide whether a tool is required.
+4. Validate and execute any selected tool.
+5. Record the tool execution.
+6. Return the result to the LLM.
+7. Generate an explanation grounded in the result.
+8. Display the answer and any chart.
 
-Requests that do not need tools will receive a direct answer.
+For general questions, the model can answer directly.
 
-The application will limit each request to six tool calls and use a timeout. It will treat uploaded content as data and will not execute arbitrary model-generated code.
+The educational explanation will cover relevant parts
+of the following structure:
+
+- Result.
+- Calculation method.
+- Number of observations used and missing values excluded.
+- Meaning of the result.
+- Limitations supported by the available information.
+- One short question to check understanding.
+
+The application will use request limits and API timeouts.
+Python will execute registered functions.
+
 ## Example Requests
 
-1. “Which columns are in this dataset, and how many missing values does each column have?”
-2. “Calculate the mean and median of the sales column.”
-3. “Create a line chart of sales by month.”
-4. “Show a histogram of customer ages.”
-5. “What is the difference between mean and median?” — no tool is required.
-6. “Calculate the average of the profit column.” — if the column is missing, explain that the information is unavailable.
-
+1. “Which columns are in this dataset, and where are the missing values?”
+2. “Calculate the mean of sales. Explain the formula and how many values were used.”
+3. “Find the median of sales and explain what it means.”
+4. “Create a line chart of sales by month and explain what it shows.”
+5. “What is the difference between mean and median?” — a general question.
+6. “Calculate the mean of profit.” — explain if profit is unavailable.
+7. “Explain the sales results and give me one question to check my understanding.”
 
 ## Evaluation Plan
-I will use a small student-created sales CSV with manually checked expected results. A second CSV will check that the application works with a different table structure.
 
-The planned tests are:
+Use a small student-created sales CSV with known results.
+A second CSV with a different structure is planned
+to check that the application supports other datasets.
 
-1. A valid CSV file loads with the correct rows and columns.
-2. An empty or malformed file is rejected.
-3. A file exceeding the size limit is rejected.
-4. Dataset inspection returns correct missing-value counts.
-5. Mean and median match manually verified results.
-6. A nonexistent column returns a structured error.
-7. A numeric calculation on a text column is rejected.
-8. A column with no valid numeric values is handled correctly.
-9. Valid chart arguments produce a chart artifact.
-10. Invalid chart arguments are rejected.
-11. A simulated tool failure is handled without crashing.
-12. A simulated model connection failure produces a clear message.
-13. A general question can be answered without calling tools.
-14. A tool-calling integration test checks that tool results are returned to the LLM and used in the final answer.
+For the existing sales example:
 
-Unit tests will use controlled datasets and mock model responses. Separate live demonstrations will show actual model selection of inspection, statistics, and chart tools.
+- Total rows: 4
+- Valid sales values: 3
+- Missing sales values: 1
+- Sum: 600
+- Mean: 200
+- Median: 200
+- Minimum: 100
+- Maximum: 300
 
-Tool logs will record the tool name, validated arguments, status, and a concise result or error. Logs will not include credentials or private model reasoning.
+Sixteen automated tests passed during Week 13.
+They cover CSV functions, tool dispatch, invalid arguments,
+unknown tools, and log recording.
 
-Generated tool-call structures and tool outputs will be validated. Final responses must contain a nonempty answer, and chart references must point to artifacts created by the application. Numerical accuracy will be checked against expected results during evaluation.
+Four live scenarios demonstrated:
 
-Test results and limitations will be documented. The starter repository tests will not count as my application tests.
+- Model-selected statistics and explanation.
+- Dataset inspection.
+- A general answer without tools.
+- Handling an unavailable column.
+
+Further evaluation will include:
+
+- Automated tests of the model-tool conversation loop.
+- Model and tool failures.
+- Request limits and stopping behaviour.
+- File-size and row-limit checks.
+- Chart validation and creation.
+- Analysis of a second CSV.
+- Educational explanations and understanding questions.
+
+Explanations will be reviewed against the tool results.
+The review will check numerical accuracy, observation counts,
+missing-value treatment, clear interpretation, and whether
+claims are supported by the available information.
+
+The understanding question must relate to the explanation
+and be suitable for a beginner.
+
+Test results, observed failures, and limitations will
+be recorded in the weekly and final reports.
 
 ## Weekly Milestones
 
 | Week | Planned Work |
 | --- | --- |
-| 10 | Select the topic and C level. Prepare the proposal, architecture, evaluation plan, and weekly report. Set up the required fork. |
-| 11 | Set up Python, Streamlit, and the model connection. Check local model performance and tool calling. Implement the first real LLM request. |
-| 12 | Implement CSV loading, validation, inspection, and descriptive statistics. Add initial tests. |
-| 13 | Register at least two tools and demonstrate real LLM-selected calls. Add chart creation. |
-| 14 | Complete the tool-calling workflow, direct answers without tools, clarification behaviour, and tool error handling. |
-| 15 | Improve validation, execution logs, request limits, and failure handling. Expand tests. |
-| 16 | Run the full evaluation, record results, fix failures, and update documentation. |
+| 10 | Select the topic and C level. Prepare the proposal, architecture, evaluation plan, and required fork. |
+| 11 | Set up a real LLM connection, run initial requests, and document installation and configuration. |
+| 12 | Implement CSV loading, validation, inspection, descriptive statistics, and initial tests. |
+| 13 | Register at least two tools, demonstrate LLM-selected execution, add logs and dispatcher tests, and refine the educational focus. |
+| 14 | Improve the full conversation workflow and error handling. Add consistent educational explanations and understanding questions. Begin chart integration. |
+| 15 | Improve reliability, execution limits, chart handling, and the planned interface. Expand automated tests. |
+| 16 | Evaluate the application using both CSV datasets and educational scenarios. Fix failures and update documentation. |
 | 17 | Complete the final report and README. Submit the repository URL and final commit hash. Demonstrate and defend the application. |
 
-AI assistance disclosure: ChatGPT helped discuss project ideas and draft this proposal. I will review, test, and understand the implementation. Further AI assistance will be documented during development.
+AI assistance disclosure:
+ChatGPT helped plan the project, draft implementation
+and tests, refine the educational focus, and prepare documentation.
+I run the application and tests locally, review the results,
+and prepare to explain the implementation.
