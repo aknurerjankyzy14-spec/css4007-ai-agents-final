@@ -106,3 +106,34 @@ for subsequent development stages.
 ChatGPT assisted with the code, tests, and documentation.
 The student ran the programs and tests locally
 and reviewed the results.
+## Week 13 — Tool-Using CSV Agent
+
+Run the agent:
+
+```powershell
+python csv_agent.py
+```
+
+The agent loads data/test_sales.csv and asks for a question.
+It uses the model and API key configured in .env.
+
+Example requests:
+
+- Calculate the mean and median of sales and explain the results.
+- Which columns have missing values?
+- What is a median? Explain without analysing the table.
+- Calculate the mean of profit.
+
+The terminal displays selected tools, arguments,
+results, and the final answer.
+
+Tool execution logs are saved to outputs/tool_calls.jsonl.
+A request answered without tools adds no tool execution records.
+
+Run the CSV and dispatcher tests:
+
+```powershell
+python -m pytest test_csv_tools.py test_agent_tools.py -v
+```
+
+Observed development result: 16 passed in 0.57s.
