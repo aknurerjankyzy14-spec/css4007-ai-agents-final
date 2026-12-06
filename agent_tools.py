@@ -1,7 +1,7 @@
 import json
 from datetime import datetime, timezone
 from pathlib import Path
-
+from chart_tools import create_chart
 from csv_tools import inspect_dataset, calculate_statistics
 
 LOG_PATH = (
@@ -58,6 +58,36 @@ TOOLS = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "create_chart",
+            "description": (
+                "Create a line chart from two columns in the active CSV. "
+                "Use this tool when the user requests a line chart. "
+                "X values must be unique. Y must be numeric. "
+                "Rows follow CSV order with equally spaced X positions. "
+                "Missing Y values remain gaps. "
+                "Return the saved PNG path and data-quality information."
+            ),
+            "strict": True,
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "x": {
+                        "type": "string",
+                        "description": "Exact column name for the X axis.",
+                    },
+                    "y": {
+                        "type": "string",
+                        "description": "Exact numeric column name for the Y axis.",
+                    },
+                },
+                "required": ["x", "y"],
+                "additionalProperties": False,
+            },
+        },
+    },
 ]
 def execute_tool(name, arguments_json, dataframe):
     """Проверяет аргументы и выполняет выбранный инструмент."""
@@ -94,7 +124,26 @@ def execute_tool(name, arguments_json, dataframe):
                 )
 
             data = calculate_statistics(dataframe, column)
+        elif name == "create_chart":
+            if set(arguments) != {"x", "y"}:
+                raise ValueError(
+                    "Нужны только два аргумента: x и y"
+                )
 
+            for field in ("x", "y"):
+                if (
+                    not isinstance(arguments[field], str)
+                    or not arguments[field].strip()
+                ):
+                    raise ValueError(
+                        f"{field} должен быть непустой строкой"
+                    )
+
+            data = create_chart(
+                dataframe,
+                x=arguments["x"],
+                y=arguments["y"],
+            )
         else:
             raise ValueError(f"Неизвестный инструмент: {name}")
 
