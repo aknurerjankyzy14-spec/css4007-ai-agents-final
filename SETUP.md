@@ -137,3 +137,48 @@ python -m pytest test_csv_tools.py test_agent_tools.py -v
 ```
 
 Observed development result: 16 passed in 0.57s.
+## Week 14 — Educational Dialogue and Line Charts
+
+Install the chart dependency:
+
+```powershell
+python -m pip install matplotlib
+```
+
+Run the agent:
+
+```powershell
+python csv_agent.py
+```
+
+Example statistics request:
+
+```text
+Calculate the mean of sales and explain it.
+```
+
+After the explanation, answer the understanding question.
+Press Enter without typing to skip feedback.
+
+Example chart request:
+
+```text
+Create a line chart of sales by month and explain missing values.
+```
+
+The agent prints the saved PNG path.
+Open that file to view the chart.
+
+Charts use CSV row order with equally spaced X positions.
+Missing Y values remain gaps.
+Repeated X values require aggregation, which is planned.
+
+Run all current application tests:
+
+```powershell
+python -m pytest test_csv_tools.py test_agent_tools.py test_csv_agent.py test_chart_tools.py -v
+```
+
+Observed development result: 28 passed in 3.24s.
+
+Conversation history is kept during the current program run.
