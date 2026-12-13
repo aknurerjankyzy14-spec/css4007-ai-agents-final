@@ -182,3 +182,60 @@ python -m pytest test_csv_tools.py test_agent_tools.py test_csv_agent.py test_ch
 Observed development result: 28 passed in 3.24s.
 
 Conversation history is kept during the current program run.
+## Week 15 — Upload Interface and Additional Charts
+
+Install Streamlit:
+
+```powershell
+python -m pip install streamlit==1.68.0
+```
+
+The application also uses the previously listed libraries,
+including matplotlib.
+
+Start the interface from the project root:
+
+```powershell
+python -m streamlit run app.py
+```
+
+Open the Local URL printed in the terminal.
+Keep the terminal running while using the application.
+
+Upload a UTF-8 CSV file up to 5 MB and 50,000 rows.
+
+Example files:
+
+- data/test_sales.csv
+- data/second_sales.csv
+
+Example questions:
+
+- Calculate the mean of sales and explain it.
+- Create a bar chart of sales by month.
+- Create a histogram of sales and explain the axes.
+
+Answer an educational question by sending another chat message.
+You may also continue with a new analysis request.
+
+Generated charts appear below the answer.
+Changing the uploaded dataset content resets the conversation.
+
+The interface uses OPENAI_API_KEY and MODEL_NAME
+from the local .env file.
+
+To stop the application, press Ctrl+C in its terminal.
+
+Run the current module tests:
+
+```powershell
+python -m pytest test_csv_tools.py test_agent_tools.py test_csv_agent.py test_chart_tools.py -v
+```
+
+Observed result before interface integration:
+
+36 passed in 2.99s
+
+The interface was manually checked for upload,
+statistics, educational feedback, chart display,
+and switching datasets.
