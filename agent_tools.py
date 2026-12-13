@@ -21,9 +21,7 @@ TOOLS = [
             "description": (
                 "Inspect the active CSV dataset. "
                 "Return row and column counts, column names, "
-                "data types, and missing-value counts. "
-                "Use this tool to check available columns "
-                "and data quality."
+                "data types, and missing-value counts."
             ),
             "strict": True,
             "parameters": {
@@ -43,7 +41,7 @@ TOOLS = [
                 "column in the active CSV dataset. "
                 "Return total rows, valid count, missing count, "
                 "mean, median, minimum, maximum, and sum. "
-                "Missing values are excluded from calculations."
+                "Missing values are excluded."
             ),
             "strict": True,
             "parameters": {
@@ -52,8 +50,7 @@ TOOLS = [
                     "column": {
                         "type": "string",
                         "description": (
-                            "The exact name of the numeric column "
-                            "to analyse, for example sales."
+                            "Exact numeric column name, for example sales."
                         ),
                     },
                 },
@@ -67,31 +64,37 @@ TOOLS = [
         "function": {
             "name": "create_chart",
             "description": (
-                "Create a line chart from two columns in the active CSV. "
-                "Use this tool when the user requests a line chart. "
-                "X values must be unique. Y must be numeric. "
-                "Rows follow CSV order with equally spaced X positions. "
-                "Missing Y values remain gaps. "
-                "Return the saved PNG path and data-quality information."
+                "Create a line chart, bar chart, or histogram "
+                "from the active CSV dataset. "
+                "For line and bar charts, X must be unique "
+                "and Y must be numeric. "
+                "For a histogram, X must be numeric and Y must be null. "
+                "Return the saved PNG path, observation counts, "
+                "missing-value information, and plotting notes."
             ),
             "strict": True,
             "parameters": {
                 "type": "object",
                 "properties": {
+                    "chart_type": {
+                        "type": "string",
+                        "enum": ["line", "bar", "histogram"],
+                        "description": "The requested chart type.",
+                    },
                     "x": {
                         "type": "string",
-                        "description": (
-                            "Exact column name for the X axis."
-                        ),
+                        "description": "Exact column name for X.",
                     },
                     "y": {
-                        "type": "string",
+                        "type": ["string", "null"],
                         "description": (
-                            "Exact numeric column name for the Y axis."
+                            "Exact numeric column name for Y "
+                            "in line or bar charts. "
+                            "Use null for a histogram."
                         ),
                     },
                 },
-                "required": ["x", "y"],
+                "required": ["chart_type", "x", "y"],
                 "additionalProperties": False,
             },
         },
@@ -136,24 +139,46 @@ def execute_tool(name, arguments_json, dataframe):
             data = calculate_statistics(dataframe, column)
 
         elif name == "create_chart":
-            if set(arguments) != {"x", "y"}:
+            allowed_fields = {"x", "y", "chart_type"}
+
+            if "x" not in arguments:
+                raise ValueError("Нужен аргумент x")
+
+            if set(arguments) - allowed_fields:
                 raise ValueError(
-                    "Нужны только два аргумента: x и y"
+                    "Допустимые аргументы: x, y, chart_type"
                 )
 
-            for field in ("x", "y"):
-                if (
-                    not isinstance(arguments[field], str)
-                    or not arguments[field].strip()
-                ):
+            x = arguments["x"]
+            y = arguments.get("y")
+            chart_type = arguments.get("chart_type", "line")
+
+            if not isinstance(x, str) or not x.strip():
+                raise ValueError(
+                    "x должен быть непустой строкой"
+                )
+
+            if chart_type not in ("line", "bar", "histogram"):
+                raise ValueError(
+                    "Допустимые типы: line, bar, histogram"
+                )
+
+            if chart_type == "histogram":
+                if y is not None:
                     raise ValueError(
-                        f"{field} должен быть непустой строкой"
+                        "Для гистограммы y должен быть null"
                     )
+
+            elif not isinstance(y, str) or not y.strip():
+                raise ValueError(
+                    "Для line и bar нужен непустой столбец y"
+                )
 
             data = create_chart(
                 dataframe,
-                x=arguments["x"],
-                y=arguments["y"],
+                x=x,
+                y=y,
+                chart_type=chart_type,
             )
 
         else:

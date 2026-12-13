@@ -85,3 +85,80 @@ def test_each_chart_has_unique_path(dataframe):
     assert first["path"] != second["path"]
     assert Path(first["path"]).exists()
     assert Path(second["path"]).exists()
+def test_bar_chart_creates_png(dataframe):
+    result = create_chart(
+        dataframe,
+        x="month",
+        y="sales",
+        chart_type="bar",
+    )
+
+    path = Path(result["path"])
+
+    assert path.exists()
+    assert path.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+    assert result["chart_type"] == "bar"
+    assert result["plotted_values"] == 3
+    assert result["missing_y"] == 1
+
+
+def test_histogram_excludes_missing_values(dataframe):
+    result = create_chart(
+        dataframe,
+        x="sales",
+        chart_type="histogram",
+    )
+
+    path = Path(result["path"])
+
+    assert path.exists()
+    assert path.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+    assert result["chart_type"] == "histogram"
+    assert result["y"] is None
+    assert result["total_rows"] == 4
+    assert result["plotted_values"] == 3
+    assert result["excluded_missing_x"] == 1
+    assert result["minimum"] == 100.0
+    assert result["maximum"] == 300.0
+
+
+def test_histogram_rejects_text_column(dataframe):
+    with pytest.raises(ValueError, match="числовым"):
+        create_chart(
+            dataframe,
+            x="month",
+            chart_type="histogram",
+        )
+
+
+def test_histogram_rejects_y_argument(dataframe):
+    with pytest.raises(ValueError, match="только X"):
+        create_chart(
+            dataframe,
+            x="sales",
+            y="month",
+            chart_type="histogram",
+        )
+
+
+def test_unsupported_chart_type(dataframe):
+    with pytest.raises(ValueError, match="Допустимые типы"):
+        create_chart(
+            dataframe,
+            x="month",
+            y="sales",
+            chart_type="pie",
+        )
+
+
+def test_histogram_rejects_all_missing_values():
+    dataframe = pd.DataFrame({
+        "sales": pd.Series([None, None], dtype="float64"),
+    })
+
+    with pytest.raises(ValueError, match="Нет числовых"):
+        create_chart(
+            dataframe,
+            x="sales",
+            chart_type="histogram",
+        )
