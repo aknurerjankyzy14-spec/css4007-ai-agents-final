@@ -23,7 +23,11 @@ def temporary_log(tmp_path, monkeypatch):
 
 
 def test_inspection_tool(dataframe):
-    result = execute_tool("inspect_dataset", "{}", dataframe)
+    result = execute_tool(
+        "inspect_dataset",
+        "{}",
+        dataframe,
+    )
 
     assert result["status"] == "success"
     assert result["data"]["row_count"] == 4
@@ -65,15 +69,28 @@ def test_invalid_statistics_arguments(dataframe, arguments):
 
 
 def test_unknown_tool(dataframe):
-    result = execute_tool("unknown_tool", "{}", dataframe)
+    result = execute_tool(
+        "unknown_tool",
+        "{}",
+        dataframe,
+    )
 
     assert result["status"] == "error"
     assert "Неизвестный инструмент" in result["error"]
 
 
 def test_log_records_success_and_error(dataframe, temporary_log):
-    execute_tool("inspect_dataset", "{}", dataframe)
-    execute_tool("calculate_statistics", "invalid JSON", dataframe)
+    execute_tool(
+        "inspect_dataset",
+        "{}",
+        dataframe,
+    )
+
+    execute_tool(
+        "calculate_statistics",
+        "invalid JSON",
+        dataframe,
+    )
 
     records = [
         json.loads(line)
@@ -92,3 +109,52 @@ def test_log_records_success_and_error(dataframe, temporary_log):
     assert records[1]["result"]["status"] == "error"
 
     assert all(record["timestamp"] for record in records)
+
+
+def test_chart_file_error_is_handled(dataframe, monkeypatch):
+    def fail_to_create_chart(*args, **kwargs):
+        raise PermissionError("Simulated file access failure")
+
+    monkeypatch.setattr(
+        agent_tools,
+        "create_chart",
+        fail_to_create_chart,
+    )
+
+    result = execute_tool(
+        "create_chart",
+        '{"x": "month", "y": "sales"}',
+        dataframe,
+    )
+
+    assert result["status"] == "error"
+    assert "файловую операцию" in result["error"]
+
+
+def test_log_failure_preserves_result(
+    dataframe,
+    tmp_path,
+    monkeypatch,
+):
+    blocked_directory = tmp_path / "blocked"
+
+    blocked_directory.write_text(
+        "This is a file, not a directory.",
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(
+        agent_tools,
+        "LOG_PATH",
+        blocked_directory / "tool_calls.jsonl",
+    )
+
+    result = execute_tool(
+        "calculate_statistics",
+        '{"column": "sales"}',
+        dataframe,
+    )
+
+    assert result["status"] == "success"
+    assert result["data"]["mean"] == 200.0
+    assert "logging_warning" in result

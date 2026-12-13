@@ -1,14 +1,18 @@
 import json
 from datetime import datetime, timezone
 from pathlib import Path
+
 from chart_tools import create_chart
 from csv_tools import inspect_dataset, calculate_statistics
 
+
 LOG_PATH = (
-        Path(__file__).resolve().parent
-        / "outputs"
-        / "tool_calls.jsonl"
+    Path(__file__).resolve().parent
+    / "outputs"
+    / "tool_calls.jsonl"
 )
+
+
 TOOLS = [
     {
         "type": "function",
@@ -76,11 +80,15 @@ TOOLS = [
                 "properties": {
                     "x": {
                         "type": "string",
-                        "description": "Exact column name for the X axis.",
+                        "description": (
+                            "Exact column name for the X axis."
+                        ),
                     },
                     "y": {
                         "type": "string",
-                        "description": "Exact numeric column name for the Y axis.",
+                        "description": (
+                            "Exact numeric column name for the Y axis."
+                        ),
                     },
                 },
                 "required": ["x", "y"],
@@ -89,8 +97,10 @@ TOOLS = [
         },
     },
 ]
+
+
 def execute_tool(name, arguments_json, dataframe):
-    """Проверяет аргументы и выполняет выбранный инструмент."""
+    """Проверяет аргументы, выполняет инструмент и пишет журнал."""
     arguments = None
 
     try:
@@ -124,6 +134,7 @@ def execute_tool(name, arguments_json, dataframe):
                 )
 
             data = calculate_statistics(dataframe, column)
+
         elif name == "create_chart":
             if set(arguments) != {"x", "y"}:
                 raise ValueError(
@@ -144,6 +155,7 @@ def execute_tool(name, arguments_json, dataframe):
                 x=arguments["x"],
                 y=arguments["y"],
             )
+
         else:
             raise ValueError(f"Неизвестный инструмент: {name}")
 
@@ -158,6 +170,15 @@ def execute_tool(name, arguments_json, dataframe):
             "error": str(error),
         }
 
+    except OSError:
+        result = {
+            "status": "error",
+            "error": (
+                "Не удалось выполнить файловую операцию инструмента. "
+                "Проверь права доступа и свободное место на диске."
+            ),
+        }
+
     record = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "tool": name,
@@ -165,11 +186,21 @@ def execute_tool(name, arguments_json, dataframe):
         "result": result,
     }
 
-    LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
 
-    with LOG_PATH.open("a", encoding="utf-8") as file:
-        file.write(
-            json.dumps(record, ensure_ascii=False) + "\n"
+        with LOG_PATH.open("a", encoding="utf-8") as file:
+            file.write(
+                json.dumps(record, ensure_ascii=False) + "\n"
+            )
+
+    except OSError:
+        warning = (
+            "Не удалось сохранить запись в журнал. "
+            "Результат инструмента доступен, "
+            "но этот вызов не записан."
         )
+        result["logging_warning"] = warning
+        print("Предупреждение:", warning)
 
     return result
