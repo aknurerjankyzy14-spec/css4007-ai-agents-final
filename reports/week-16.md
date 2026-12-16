@@ -62,6 +62,27 @@ The manual check returned:
 
 Added an automated regression test for this case.
 The complete suite passed all 37 tests.
+### Additional Evaluation: Air Quality Dataset
+
+Tested city_day.csv with 29,531 rows and 16 columns.
+
+AQI results were independently verified:
+- Valid values: 24,850.
+- Missing values: 4,681.
+- Mean: approximately 166.46.
+- Median: 118.
+- Sum: 4,136,620.
+
+The agent created an AQI histogram and correctly explained its axes
+and exclusion of missing values.
+
+The initial explanation incorrectly described 24,850 as odd.
+After correction, the agent correctly explained that the median
+uses the 12,425th and 12,426th sorted values.
+
+This shows that correct tool results do not guarantee a fully
+accurate model explanation. User correction worked in this case,
+but automatic prevention of this error has not been demonstrated.
 
 ## What I Learned
 
