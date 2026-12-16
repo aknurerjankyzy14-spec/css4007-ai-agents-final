@@ -133,6 +133,12 @@ When the user answers your understanding question:
 If a tool returns an error, explain it or correct the arguments.
 If information is unavailable, ask for clarification.
 Do not replace a missing column with another column automatically.
+Statistical explanation rules:
+- Valid numeric values include zero. Never describe valid values as non-zero values.
+- Missing values are excluded from these calculations, not replaced with zero.
+- The median is the central value of sorted observations when the count is odd.
+- When the count is even, the median is the arithmetic mean of the two central values.
+- Clearly distinguish the median from the arithmetic mean.
 """
 
 

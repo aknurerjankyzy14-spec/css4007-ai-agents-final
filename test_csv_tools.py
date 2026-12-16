@@ -96,3 +96,17 @@ def test_header_only_csv(tmp_path):
 
     with pytest.raises(ValueError, match="нет строк"):
         load_dataset(path)
+def test_statistics_include_zero():
+    dataframe = pd.DataFrame({
+        "sales": [0, 100, 200, None],
+    })
+
+    result = calculate_statistics(dataframe, "sales")
+
+    assert result["total_rows"] == 4
+    assert result["count"] == 3
+    assert result["missing"] == 1
+    assert result["sum"] == 300.0
+    assert result["mean"] == 100.0
+    assert result["median"] == 100.0
+    assert result["min"] == 0.0
