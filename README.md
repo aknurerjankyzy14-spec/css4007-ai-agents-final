@@ -1,3 +1,149 @@
+# CSV Data Analyst Assistant
+
+**Student:** Erzhan Aknur  
+**Course:** CSS 4007 — Artificial Intelligence  
+**Selected level:** C — Tool-Using AI Agent
+
+## Project Overview
+
+An educational assistant for analysing CSV datasets through
+natural-language questions.
+
+The application calculates statistics, creates charts, explains
+results, and provides feedback on optional learning questions.
+
+## Main Features
+
+- CSV upload and dataset preview.
+- Row, column, and missing-value counts.
+- Descriptive statistics for numeric columns.
+- Line charts, bar charts, and histograms.
+- Educational explanations and follow-up dialogue.
+- Light and dark interface themes.
+- PNG chart downloads.
+- Tool argument validation and execution logs.
+
+## Setup and Run
+
+Full installation and configuration instructions: [SETUP.md](SETUP.md).
+
+Install the dependencies:
+
+```powershell
+python -m pip install openai==3.46.0 python-dotenv==1.2.4 pandas==2.3.2 pytest==9.2.0 streamlit==1.68.0 matplotlib
+```
+
+Create a local .env file:
+
+```dotenv
+OPENAI_API_KEY=your_api_key_here
+MODEL_NAME=gpt-4.1-mini
+```
+
+Do not commit .env.
+
+Start the application:
+
+```powershell
+python -m streamlit run app.py
+```
+
+Open the Local URL printed in the terminal.
+Stop the application with Ctrl+C.
+
+## Architecture
+
+User request → LLM → tool selection → argument validation
+→ Python tool execution → tool result returned to LLM → answer.
+
+The LLM decides whether a tool is needed and which tool to call.
+General questions can be answered without tools.
+
+Calculations are performed by Python functions.
+The model explains the returned results.
+
+## Model-Callable Tools
+
+| Tool | Purpose |
+| --- | --- |
+| inspect_dataset | Inspect columns, types, dimensions, and missing values. |
+| calculate_statistics | Calculate count, mean, median, minimum, maximum, and sum for a numeric column. |
+| create_chart | Create a line chart, bar chart, or histogram. |
+
+Tool definitions and dispatch: agent_tools.py.
+Execution records: outputs/tool_calls.jsonl.
+
+## Main Files
+
+| File | Purpose |
+| --- | --- |
+| app.py | Streamlit upload, chat, themes, and chart display. |
+| csv_agent.py | Model instructions, tool-calling loop, and conversation history. |
+| agent_tools.py | Tool definitions, argument validation, execution, and logging. |
+| csv_tools.py | CSV loading, inspection, and descriptive statistics. |
+| chart_tools.py | Chart validation and PNG generation. |
+| test_csv_tools.py | Dataset and statistics tests. |
+| test_agent_tools.py | Dispatcher, validation, and logging tests. |
+| test_csv_agent.py | Agent workflow tests with mocked model responses. |
+| test_chart_tools.py | Chart generation and validation tests. |
+
+## Example Requests
+
+- Which columns have missing values?
+- Calculate the mean and median of sales and explain the results.
+- Create a bar chart of sales by month.
+- Create a histogram of sales and explain its axes.
+- What is a median? Explain without analysing the table.
+
+## Testing and Evaluation
+
+Run the application test suite:
+
+```powershell
+python -m pytest test_csv_tools.py test_agent_tools.py test_csv_agent.py test_chart_tools.py -v --junitxml=outputs/evaluation/final-tests.xml
+```
+
+Final observed local result: **37 passed in 6.86 seconds**.
+
+Manual checks included CSV upload, statistics, charts,
+educational feedback, unavailable columns, switching datasets,
+and preserving conversation when switching themes.
+
+A zero-value dataset confirmed that zero is included in
+calculations while missing values are excluded.
+
+An external dataset with 29,531 rows was also evaluated.
+AQI calculations were independently verified. A model explanation
+incorrectly described an even observation count as odd;
+the model corrected this after user feedback.
+
+## Limitations
+
+- Supports UTF-8 CSV files up to 5 MB and 50,000 rows.
+- Direct Excel upload is not supported.
+- Grouping and aggregation are not implemented.
+- Line and bar charts require unique non-missing X values.
+- Chart positions follow CSV row order, not automatic date sorting.
+- Correct tool calculations do not guarantee accurate LLM explanations.
+- Automated agent tests use mocked model responses.
+
+## Reports
+
+- [Project proposal](reports/proposal.md)
+- [Week 16 evaluation](reports/week-16.md)
+- [Week 17 report](reports/week-17.md)
+- [Final report](reports/final-report.md)
+
+## AI Assistance Disclosure
+
+ChatGPT assisted with code, tests, interface design, and documentation.
+The student ran the application and tests locally, reviewed
+the results, and documented observed limitations.
+
+---
+
+# Original Assignment Instructions
+
 # AI Agents — Final Project
 
 **CSS 4007 — Artificial Intelligence · Individual project · Your choice of topic**
